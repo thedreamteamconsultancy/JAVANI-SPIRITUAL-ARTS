@@ -1,0 +1,86 @@
+import { useState, useEffect } from "react";
+import { createPortal } from "react-dom";
+import { Link } from "react-router-dom";
+import { collection, getDocs } from "firebase/firestore";
+import { db } from "@/lib/firebase";
+import SectionLabel from "../SectionLabel";
+import GoldOutlineButton from "../GoldOutlineButton";
+import { X, ZoomIn } from "lucide-react";
+import { useScrollAnimation } from "@/hooks/useScrollAnimation";
+
+const GallerySection = () => {
+  const [lightbox, setLightbox] = useState<string | null>(null);
+  const [loaded, setLoaded] = useState<Set<number>>(new Set());
+  const [images, setImages] = useState<string[]>([]);
+  const { ref: headerRef, isVisible: headerVisible } = useScrollAnimation();
+
+  useEffect(() => {
+    const fetchGallery = async () => {
+      try {
+        const snap = await getDocs(collection(db, "gallery"));
+        if (!snap.empty) {
+          setImages(snap.docs.map((d) => d.data().url));
+        }
+      } catch {
+        // silently fail
+      }
+    };
+    fetchGallery();
+  }, []);
+
+  const displayImages = images.slice(0, 9);
+
+  if (displayImages.length === 0) return null;
+
+  return (
+    <section className="py-16 sm:py-20 md:py-32 bg-background">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6">
+        <div ref={headerRef} className={`${headerVisible ? "animate-fade-up" : "opacity-0"}`}>
+          <SectionLabel text="MOMENTS OF ART" className="mb-6" />
+          <h2 className="font-display font-semibold text-[1.8rem] sm:text-[2rem] md:text-[3rem] text-foreground text-center mb-10 sm:mb-12">
+            Every Performance, A Prayer
+          </h2>
+        </div>
+
+        <div className="columns-1 sm:columns-2 lg:columns-3 gap-4 space-y-4 mb-10 sm:mb-12">
+          {displayImages.map((src, i) => (
+            <div
+              key={i}
+              className={`relative group cursor-pointer overflow-hidden rounded-lg break-inside-avoid ${headerVisible ? "animate-scale-in" : "opacity-0"}`}
+              style={{ animationDelay: headerVisible ? `${0.1 + i * 0.06}s` : undefined }}
+              onClick={() => setLightbox(src)}
+            >
+              {!loaded.has(i) && <div className="aspect-[4/3] skeleton-shimmer" />}
+              <img
+                src={src}
+                alt={`Gallery image ${i + 1}`}
+                loading="lazy"
+                onLoad={() => setLoaded((p) => new Set(p).add(i))}
+                className={`w-full object-cover transition-all duration-500 group-hover:scale-[1.04] ${loaded.has(i) ? "opacity-100" : "opacity-0 h-0"}`}
+              />
+              <div className="absolute inset-0 bg-primary/0 group-hover:bg-primary/40 transition-all duration-300 flex items-center justify-center">
+                <ZoomIn className="text-white opacity-0 group-hover:opacity-100 transition-opacity duration-300 w-8 h-8" />
+              </div>
+            </div>
+          ))}
+        </div>
+
+        <div className="text-center">
+          <Link to="/gallery"><GoldOutlineButton>View Full Gallery →</GoldOutlineButton></Link>
+        </div>
+      </div>
+
+      {lightbox && createPortal(
+        <div className="fixed inset-0 z-[10001] bg-charcoal/90 flex items-center justify-center p-4 sm:p-6 animate-fade-in cursor-pointer" onClick={() => setLightbox(null)}>
+          <button className="absolute top-4 right-4 sm:top-6 sm:right-6 text-white" onClick={() => setLightbox(null)}>
+            <X className="w-8 h-8" />
+          </button>
+          <img src={lightbox} alt="Full gallery view" className="max-w-full max-h-[85vh] object-contain rounded" />
+        </div>,
+        document.body
+      )}
+    </section>
+  );
+};
+
+export default GallerySection;
