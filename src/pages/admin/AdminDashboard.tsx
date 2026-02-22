@@ -1,7 +1,8 @@
 import { useState, useEffect } from "react";
 import { collection, onSnapshot, query, orderBy, limit, deleteDoc, doc, updateDoc, Timestamp } from "firebase/firestore";
 import { db } from "@/lib/firebase";
-import { ClipboardList, TrendingUp, Clock, BookOpen, Check, Trash2, LayoutGrid, List } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import { ClipboardList, TrendingUp, Clock, ShoppingBag, Check, Trash2, LayoutGrid, List } from "lucide-react";
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer } from "recharts";
 import { useToast } from "@/hooks/use-toast";
 
@@ -27,8 +28,10 @@ const AdminDashboard = () => {
   const [enquiries, setEnquiries] = useState<Enquiry[]>([]);
   const [allEnquiries, setAllEnquiries] = useState<Enquiry[]>([]);
   const [coursesCount, setCoursesCount] = useState(0);
+  const [productsCount, setProductsCount] = useState(0);
   const [viewMode, setViewMode] = useState<"grid" | "table">("grid");
   const { toast } = useToast();
+  const navigate = useNavigate();
 
   useEffect(() => {
     const q = query(collection(db, "enquiries"), orderBy("timestamp", "desc"), limit(5));
@@ -44,7 +47,11 @@ const AdminDashboard = () => {
       setCoursesCount(snap.size);
     });
 
-    return () => { unsub(); unsubAll(); unsubCourses(); };
+    const unsubProducts = onSnapshot(collection(db, "products"), (snap) => {
+      setProductsCount(snap.size);
+    });
+
+    return () => { unsub(); unsubAll(); unsubCourses(); unsubProducts(); };
   }, []);
 
   const todayStart = new Date();
@@ -82,10 +89,10 @@ const AdminDashboard = () => {
   };
 
   const stats = [
-    { label: "Total Enquiries", value: allEnquiries.length, icon: ClipboardList, color: "text-primary" },
-    { label: "New Today", value: newToday, icon: TrendingUp, color: "text-green-600" },
-    { label: "Pending Follow-up", value: pendingCount, icon: Clock, color: "text-gold" },
-    { label: "Courses Listed", value: coursesCount, icon: BookOpen, color: "text-blue-600" },
+    { label: "Total Enquiries", value: allEnquiries.length, icon: ClipboardList, color: "text-primary", link: "/admin/enquiries" },
+    { label: "Today Enquiries", value: newToday, icon: TrendingUp, color: "text-green-600", link: "/admin/enquiries" },
+    { label: "Pending Follow-up", value: pendingCount, icon: Clock, color: "text-gold", link: "/admin/enquiries" },
+    { label: "Products Listed", value: productsCount, icon: ShoppingBag, color: "text-blue-600", link: "/admin/products" },
   ];
 
   return (
@@ -93,7 +100,7 @@ const AdminDashboard = () => {
       {/* Stat Cards */}
       <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-6">
         {stats.map((s) => (
-          <div key={s.label} className="bg-card shadow-card rounded-lg p-4 sm:p-7 hover:-translate-y-1 transition-transform duration-300">
+          <div key={s.label} onClick={() => navigate(s.link)} className="bg-card shadow-card rounded-lg p-4 sm:p-7 hover:-translate-y-1 transition-transform duration-300 cursor-pointer">
             <div className="flex items-center justify-between mb-3 sm:mb-4">
               <div className={`w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-muted flex items-center justify-center ${s.color}`}>
                 <s.icon className="w-4 h-4 sm:w-5 sm:h-5" />

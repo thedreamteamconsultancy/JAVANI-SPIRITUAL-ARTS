@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo } from "react";
-import { collection, getDocs, query, where } from "firebase/firestore";
+import { collection, onSnapshot, query, where } from "firebase/firestore";
 import { db } from "@/lib/firebase";
+import { useContactInfo } from "@/hooks/useContactInfo";
 
 import Footer from "@/components/Footer";
 import PageHero from "@/components/PageHero";
@@ -9,6 +10,7 @@ import PrimaryButton from "@/components/PrimaryButton";
 import SEO from "@/components/SEO";
 import { Link } from "react-router-dom";
 import { useScrollAnimation } from "@/hooks/useScrollAnimation";
+import { MessageCircle } from "lucide-react";
 import heroDancer1 from "@/assets/hero-dancer-1.jpg";
 import heroDancer2 from "@/assets/hero-dancer-2.jpg";
 import heroDancer3 from "@/assets/hero-dancer-3.jpg";
@@ -56,20 +58,34 @@ const SkeletonCard = () => (
 const ExtCourseCard = ({ course, delay = 0 }: { course: Course; delay?: number }) => {
   const [imgLoaded, setImgLoaded] = useState(false);
   const { ref, isVisible } = useScrollAnimation();
+  const { whatsappNumber } = useContactInfo();
+  const whatsappMsg = encodeURIComponent(
+    `Hi, I'm interested in the *${course.title}* course (${course.badge}) at Javani Spiritual Arts.\n\n${course.description}${course.extra ? `\n${course.extra}` : ""}\n\nPlease share more details.`
+  );
 
   return (
     <div ref={ref} className={`${isVisible ? "animate-fade-up" : "opacity-0"}`} style={{ animationDelay: isVisible ? `${delay}s` : undefined }}>
-      <div className="bg-card shadow-card rounded-lg overflow-hidden transition-all duration-300 hover:-translate-y-1.5 hover:shadow-hero group">
+      <div className="bg-card shadow-card rounded-lg overflow-hidden transition-all duration-300 hover:-translate-y-1.5 hover:shadow-hero group flex flex-col h-full">
         <div className="aspect-[3/2] relative overflow-hidden">
           {!imgLoaded && <div className="absolute inset-0 skeleton-shimmer" />}
           <img src={course.image} alt={course.title} loading="lazy" onLoad={() => setImgLoaded(true)} className={`w-full h-full object-cover transition-all duration-500 group-hover:scale-[1.06] ${imgLoaded ? "opacity-100" : "opacity-0"}`} />
         </div>
-        <div className="p-5 sm:p-6">
-          <span className={`inline-block px-3 py-1 text-xs font-body font-medium rounded-full mb-3 ${badgeStyles[course.badgeColor] || badgeStyles.red}`}>{course.badge}</span>
+        <div className="p-5 sm:p-6 flex flex-col flex-1">
+          <span className={`inline-block px-3 py-1 text-xs font-body font-medium rounded-full mb-3 self-start ${badgeStyles[course.badgeColor] || badgeStyles.red}`}>{course.badge}</span>
           {course.extra && <p className="font-body text-xs text-muted-foreground mb-2">{course.extra}</p>}
           <h3 className="font-display font-semibold text-[1.2rem] sm:text-[1.4rem] text-foreground mb-2 transition-colors duration-300 group-hover:text-gold">{course.title}</h3>
-          <p className="font-body text-[0.85rem] sm:text-[0.9rem] text-muted-foreground mb-4 leading-relaxed">{course.description}</p>
-          <Link to="/contact"><PrimaryButton compact className="text-[0.85rem]">Know More + Enquire</PrimaryButton></Link>
+          <p className="font-body text-[0.85rem] sm:text-[0.9rem] text-muted-foreground mb-4 leading-relaxed flex-1">{course.description}</p>
+          <div className="flex gap-2 sm:gap-3">
+            <Link to="/contact" className="flex-1"><PrimaryButton compact className="text-[0.85rem] w-full">Know More + Enquire</PrimaryButton></Link>
+            <a
+              href={`https://wa.me/${whatsappNumber}?text=${whatsappMsg}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center justify-center gap-1.5 px-3 sm:px-4 py-2 rounded-sm bg-[#25D366] text-white font-body font-medium text-[0.75rem] sm:text-[0.8rem] hover:bg-[#128C7E] transition-colors"
+            >
+              <MessageCircle className="w-3.5 h-3.5 sm:w-4 sm:h-4" /> WhatsApp
+            </a>
+          </div>
         </div>
       </div>
     </div>
@@ -134,16 +150,14 @@ const Courses = () => {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const fetchCourses = async () => {
-      try {
-        const q = query(collection(db, "courses"), where("status", "==", "active"));
-        const snap = await getDocs(q);
-        if (snap.empty) { setLoading(false); return; }
+    const q = query(collection(db, "courses"), where("status", "==", "active"));
+    const unsub = onSnapshot(q, (snap) => {
+      if (!snap.empty) {
         setCourses(snap.docs.map((d) => ({ id: d.id, ...d.data() } as Course)));
-      } catch (err) { console.error("Error fetching courses:", err); }
-      finally { setLoading(false); }
-    };
-    fetchCourses();
+      }
+      setLoading(false);
+    }, () => { setLoading(false); });
+    return unsub;
   }, []);
 
   const certCourses = useMemo(() => courses.filter((c) => c.category === "certification"), [courses]);

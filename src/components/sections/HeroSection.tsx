@@ -67,7 +67,7 @@ const HeroSection = () => {
           key={`preload-${i}`}
           src={img}
           alt=""
-          className="hidden"
+          className="absolute w-0 h-0 overflow-hidden opacity-0 pointer-events-none"
           onLoad={() => setLoadedImages((prev) => new Set(prev).add(i))}
         />
       ))}

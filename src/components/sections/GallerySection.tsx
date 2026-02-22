@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { createPortal } from "react-dom";
 import { Link } from "react-router-dom";
-import { collection, getDocs } from "firebase/firestore";
+import { collection, onSnapshot } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import SectionLabel from "../SectionLabel";
 import GoldOutlineButton from "../GoldOutlineButton";
@@ -15,17 +15,14 @@ const GallerySection = () => {
   const { ref: headerRef, isVisible: headerVisible } = useScrollAnimation();
 
   useEffect(() => {
-    const fetchGallery = async () => {
-      try {
-        const snap = await getDocs(collection(db, "gallery"));
-        if (!snap.empty) {
-          setImages(snap.docs.map((d) => d.data().url));
-        }
-      } catch {
-        // silently fail
+    const unsub = onSnapshot(collection(db, "gallery"), (snap) => {
+      if (!snap.empty) {
+        setImages(snap.docs.map((d) => d.data().url));
       }
-    };
-    fetchGallery();
+    }, () => {
+      // silently fail
+    });
+    return () => unsub();
   }, []);
 
   const displayImages = images.slice(0, 9);
@@ -54,9 +51,8 @@ const GallerySection = () => {
               <img
                 src={src}
                 alt={`Gallery image ${i + 1}`}
-                loading="lazy"
                 onLoad={() => setLoaded((p) => new Set(p).add(i))}
-                className={`w-full object-cover transition-all duration-500 group-hover:scale-[1.04] ${loaded.has(i) ? "opacity-100" : "opacity-0 h-0"}`}
+                className={`w-full object-cover transition-all duration-500 group-hover:scale-[1.04] ${loaded.has(i) ? "opacity-100" : "opacity-0 absolute inset-0"}`}
               />
               <div className="absolute inset-0 bg-primary/0 group-hover:bg-primary/40 transition-all duration-300 flex items-center justify-center">
                 <ZoomIn className="text-white opacity-0 group-hover:opacity-100 transition-opacity duration-300 w-8 h-8" />

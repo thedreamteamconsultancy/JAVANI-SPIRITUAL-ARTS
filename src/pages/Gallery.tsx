@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
-import { collection, getDocs } from "firebase/firestore";
+import { createPortal } from "react-dom";
+import { collection, onSnapshot } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 
 import Footer from "@/components/Footer";
@@ -29,21 +30,18 @@ const Gallery = () => {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const fetchGallery = async () => {
-      try {
-        const snap = await getDocs(collection(db, "gallery"));
-        setImages(snap.docs.map((d) => {
-          const data = d.data();
-          const cat = categoryMap[data.category] || "performances";
-          return { src: data.url, category: [cat] as GalleryCategory[] };
-        }));
-      } catch (err) {
-        console.error("Error fetching gallery:", err);
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchGallery();
+    const unsub = onSnapshot(collection(db, "gallery"), (snap) => {
+      setImages(snap.docs.map((d) => {
+        const data = d.data();
+        const cat = categoryMap[data.category] || "performances";
+        return { src: data.url, category: [cat] as GalleryCategory[] };
+      }));
+      setLoading(false);
+    }, (err) => {
+      console.error("Error fetching gallery:", err);
+      setLoading(false);
+    });
+    return () => unsub();
   }, []);
 
   const filtered = activeFilter === "all" ? images : images.filter((img) => img.category.includes(activeFilter));
@@ -108,7 +106,7 @@ const Gallery = () => {
                 {filtered.map((img, i) => (
                   <div key={i + activeFilter} className="relative group cursor-pointer overflow-hidden rounded-lg break-inside-avoid" onClick={() => setLightboxIndex(i)}>
                     {!loaded.has(i) && <div className="aspect-[4/3] skeleton-shimmer" />}
-                    <img src={img.src} alt={`Gallery image ${i + 1}`} loading="lazy" onLoad={() => setLoaded((p) => new Set(p).add(i))} className={`w-full object-cover transition-all duration-500 group-hover:scale-[1.04] ${loaded.has(i) ? "opacity-100" : "opacity-0 h-0"}`} />
+                    <img src={img.src} alt={`Gallery image ${i + 1}`} onLoad={() => setLoaded((p) => new Set(p).add(i))} className={`w-full object-cover transition-all duration-500 group-hover:scale-[1.04] ${loaded.has(i) ? "opacity-100" : "opacity-0 absolute inset-0"}`} />
                     <div className="absolute inset-0 bg-primary/0 group-hover:bg-primary/50 transition-all duration-300 flex items-center justify-center">
                       <ZoomIn className="text-white opacity-0 group-hover:opacity-100 transition-opacity duration-300 w-6 h-6 sm:w-8 sm:h-8" />
                     </div>
@@ -121,14 +119,15 @@ const Gallery = () => {
       </main>
       <Footer />
 
-      {lightboxIndex !== null && (
-        <div className="fixed inset-0 z-[9999] bg-black/95 flex items-center justify-center animate-fade-in" onClick={closeLightbox}>
+      {lightboxIndex !== null && createPortal(
+        <div className="fixed inset-0 z-[10001] bg-black/95 flex items-center justify-center animate-fade-in" onClick={closeLightbox}>
           <button className="absolute top-4 right-4 sm:top-6 sm:right-6 w-10 h-10 rounded-full bg-white/20 flex items-center justify-center text-white hover:bg-white/30 transition-colors z-10" onClick={(e) => { e.stopPropagation(); closeLightbox(); }}><X className="w-6 h-6" /></button>
           <button className="absolute left-2 sm:left-4 md:left-8 top-1/2 -translate-y-1/2 w-10 sm:w-12 h-10 sm:h-12 rounded-full bg-white/20 flex items-center justify-center text-white hover:bg-white/30 transition-colors z-10" onClick={(e) => { e.stopPropagation(); prev(); }}><ChevronLeft className="w-6 h-6" /></button>
           <button className="absolute right-2 sm:right-4 md:right-8 top-1/2 -translate-y-1/2 w-10 sm:w-12 h-10 sm:h-12 rounded-full bg-white/20 flex items-center justify-center text-white hover:bg-white/30 transition-colors z-10" onClick={(e) => { e.stopPropagation(); next(); }}><ChevronRight className="w-6 h-6" /></button>
           <img src={filtered[lightboxIndex].src} alt={`Gallery ${lightboxIndex + 1}`} className="max-h-[90vh] max-w-[90vw] object-contain rounded" onClick={(e) => e.stopPropagation()} />
           <p className="absolute bottom-4 sm:bottom-6 left-1/2 -translate-x-1/2 font-body font-light text-[0.8rem] sm:text-[0.875rem] text-white/60">Image {lightboxIndex + 1} of {filtered.length}</p>
-        </div>
+        </div>,
+        document.body
       )}
     </>
   );

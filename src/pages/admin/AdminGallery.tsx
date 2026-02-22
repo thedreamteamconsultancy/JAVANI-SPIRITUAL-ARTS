@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import { collection, onSnapshot, addDoc, deleteDoc, doc, getDocs, serverTimestamp } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { CLOUDINARY_CLOUD_NAME, CLOUDINARY_UPLOAD_PRESET } from "@/lib/cloudinary";
-import { Upload, Trash2, Image as ImageIcon, AlertTriangle } from "lucide-react";
+import { Upload, Trash2, Image as ImageIcon, AlertTriangle, Link as LinkIcon } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { Progress } from "@/components/ui/progress";
 
@@ -38,6 +38,9 @@ const AdminGallery = () => {
   const [previews, setPreviews] = useState<string[]>([]);
   const [brokenImages, setBrokenImages] = useState<Set<string>>(new Set());
   const [seeding, setSeeding] = useState(false);
+  const [imageUrl, setImageUrl] = useState("");
+  const [urlCategory, setUrlCategory] = useState("Performances");
+  const [addingUrl, setAddingUrl] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
 
@@ -118,6 +121,31 @@ const AdminGallery = () => {
     setBrokenImages((prev) => new Set(prev).add(id));
   };
 
+  const addByUrl = async () => {
+    const trimmed = imageUrl.trim();
+    if (!trimmed) return;
+    try {
+      new URL(trimmed);
+    } catch {
+      toast({ title: "Please enter a valid URL", variant: "destructive" });
+      return;
+    }
+    setAddingUrl(true);
+    try {
+      await addDoc(collection(db, "gallery"), {
+        url: trimmed,
+        publicId: "",
+        category: urlCategory,
+        timestamp: serverTimestamp(),
+      });
+      setImageUrl("");
+      toast({ title: "Image added from URL!" });
+    } catch {
+      toast({ title: "Failed to add image", variant: "destructive" });
+    }
+    setAddingUrl(false);
+  };
+
   return (
     <div className="space-y-8">
       {/* Upload Section */}
@@ -156,6 +184,34 @@ const AdminGallery = () => {
             ))}
           </div>
         )}
+      </div>
+
+      {/* Add by URL Section */}
+      <div className="bg-card shadow-card rounded-lg p-4 sm:p-6">
+        <h3 className="font-display font-semibold text-[1.3rem] text-foreground mb-4 flex items-center gap-2">
+          <LinkIcon className="w-5 h-5 text-gold" /> Add Image by URL
+        </h3>
+        <div className="grid md:grid-cols-[1fr_auto_auto] gap-3 items-end">
+          <div>
+            <label className="font-body text-[0.8rem] text-muted-foreground block mb-1">Image URL</label>
+            <input
+              type="url"
+              value={imageUrl}
+              onChange={(e) => setImageUrl(e.target.value)}
+              placeholder="https://example.com/image.jpg"
+              className="w-full px-3 py-2 rounded-md border border-border bg-card font-body text-[0.85rem] outline-none focus:border-gold transition-colors"
+            />
+          </div>
+          <div>
+            <label className="font-body text-[0.8rem] text-muted-foreground block mb-1">Category</label>
+            <select value={urlCategory} onChange={(e) => setUrlCategory(e.target.value)} className="px-3 py-2 rounded-md border border-border bg-card font-body text-[0.85rem] outline-none w-full">
+              {categories.map((c) => <option key={c} value={c}>{c}</option>)}
+            </select>
+          </div>
+          <button onClick={addByUrl} disabled={addingUrl || !imageUrl.trim()} className="px-4 py-2.5 rounded-md bg-gradient-primary text-primary-foreground font-body text-[0.85rem] font-medium disabled:opacity-50 hover:brightness-110 transition-all whitespace-nowrap">
+            {addingUrl ? "Adding..." : "Add Image"}
+          </button>
+        </div>
       </div>
 
       {/* Gallery Grid */}

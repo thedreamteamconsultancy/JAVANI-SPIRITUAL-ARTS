@@ -17,8 +17,8 @@ import dancerPortrait from "@/assets/dancer-portrait-1.jpg";
 const IntroSection = () => {
   const [imgLoaded, setImgLoaded] = useState(false);
   return (
-    <section className="py-16 sm:py-20 md:py-32 bg-background">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 grid lg:grid-cols-[45%_55%] gap-8 sm:gap-12 lg:gap-20 items-start">
+    <section className="py-16 sm:py-20 md:py-32 bg-background overflow-hidden">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 grid lg:grid-cols-[45%_1fr] gap-8 sm:gap-12 lg:gap-20 items-start">
         <div className="relative">
           <div className="absolute -inset-3 border-[4px] border-gold/30 pointer-events-none" style={{ borderRadius: "2px" }} />
           <div className="relative overflow-hidden aspect-[3/4]" style={{ borderRadius: "2px" }}>
@@ -26,7 +26,7 @@ const IntroSection = () => {
             <img src={dancerPortrait} alt="Grading" loading="lazy" onLoad={() => setImgLoaded(true)} className={`w-full h-full object-cover transition-opacity duration-700 ${imgLoaded ? "opacity-100" : "opacity-0"}`} />
           </div>
         </div>
-        <div>
+        <div className="min-w-0">
           <h2 className="font-display font-semibold text-[1.8rem] sm:text-[2rem] md:text-[2.5rem] text-primary leading-tight mb-6">
             A Journey, Not Just a Grade
           </h2>
@@ -41,10 +41,10 @@ const IntroSection = () => {
           </p>
           <div className="space-y-4">
             <div className="border-l-[3px] border-gold pl-4 sm:pl-5 py-3 bg-ivory rounded-r-lg">
-              <p className="font-body text-[0.85rem] sm:text-[0.95rem] text-foreground">🎓 <strong>University-Linked Certifications</strong> — Our grade examinations are linked with recognized universities and examination bodies, making your certificate valuable nationwide.</p>
+              <p className="font-body text-[0.85rem] sm:text-[0.95rem] text-foreground break-words">🎓 <strong>University-Linked Certifications</strong> — Our grade examinations are linked with recognized universities and examination bodies, making your certificate valuable nationwide.</p>
             </div>
             <div className="border-l-[3px] border-gold pl-4 sm:pl-5 py-3 bg-ivory rounded-r-lg">
-              <p className="font-body text-[0.85rem] sm:text-[0.95rem] text-foreground">📋 <strong>Structured Progression</strong> — Every grade has a defined syllabus, assessment criteria, and a clear milestone — so students always know their path forward.</p>
+              <p className="font-body text-[0.85rem] sm:text-[0.95rem] text-foreground break-words">📋 <strong>Structured Progression</strong> — Every grade has a defined syllabus, assessment criteria, and a clear milestone — so students always know their path forward.</p>
             </div>
           </div>
         </div>

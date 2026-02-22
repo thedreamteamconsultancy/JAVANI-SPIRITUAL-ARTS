@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from "react";
+import { createPortal } from "react-dom";
 import { collection, onSnapshot, query, orderBy, deleteDoc, doc, updateDoc } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { Search, Download, X, MessageCircle, Eye, Trash2, ChevronLeft, ChevronRight, LayoutGrid, List } from "lucide-react";
@@ -229,12 +230,12 @@ const AdminEnquiries = () => {
         </div>
       )}
 
-      {/* Detail Panel */}
-      {selectedEnquiry && (
-        <div className="fixed inset-0 z-50 flex justify-end">
+      {/* Detail Modal */}
+      {selectedEnquiry && createPortal(
+        <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4">
           <div className="absolute inset-0 bg-black/40" onClick={() => setSelectedEnquiry(null)} />
-          <div className="relative w-full max-w-lg bg-card shadow-hero overflow-y-auto">
-            <div className="sticky top-0 bg-card border-b border-border p-6 flex items-center justify-between z-10">
+          <div className="relative w-full max-w-2xl bg-card shadow-hero rounded-xl max-h-[90vh] overflow-y-auto">
+            <div className="sticky top-0 bg-card border-b border-border p-6 flex items-center justify-between z-10 rounded-t-xl">
               <h3 className="font-display font-semibold text-[1.4rem] text-foreground">Enquiry Details</h3>
               <button onClick={() => setSelectedEnquiry(null)} className="p-2 rounded hover:bg-muted"><X className="w-5 h-5" /></button>
             </div>
@@ -305,7 +306,8 @@ const AdminEnquiries = () => {
               </div>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   );

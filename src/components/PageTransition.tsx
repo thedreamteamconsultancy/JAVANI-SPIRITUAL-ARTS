@@ -17,11 +17,10 @@ const PageTransition = ({ children }: { children: ReactNode }) => {
 
   return (
     <div
-      className={`transition-all duration-300 ${
-        stage === "enter"
-          ? "opacity-100 translate-y-0"
-          : "opacity-0 -translate-y-2"
-      }`}
+      style={{
+        transition: "opacity 300ms ease",
+        opacity: stage === "enter" ? 1 : 0,
+      }}
     >
       {displayChildren}
     </div>
